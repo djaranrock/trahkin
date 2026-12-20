@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TrahKin — Silsilah Keluarga</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>TrahKin</h1>
+      <span class="subtitle">Pohon Silsilah Keluarga</span>
+    </div>
+    <button id="btnResetView" class="icon-btn" title="Pusatkan Pohon" aria-label="Pusatkan Pohon">
+      ⌂
+    </button>
+  </header>
+
+  <main id="viewport" class="viewport">
+    <div id="treeCanvas" class="tree-canvas"></div>
+  </main>
+
+  <button id="btnAddMember" class="fab" aria-label="Tambah Anggota">+</button>
+
+  <!-- Backdrop & Bottom Sheet Editor -->
+  <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
+  <section id="editorSheet" class="bottom-sheet" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h2 id="sheetTitle">Detail Anggota</h2>
+      <button id="btnCloseSheet" class="icon-btn" aria-label="Tutup">✕</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </section>
+
+  <!-- Toast Galat / Notifikasi -->
+  <div id="toastBox" class="toast" hidden></div>
+
+  <script src="galat.js"></script>
+  <script src="tree.js"></script>
+  <script src="editor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
