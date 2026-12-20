@@ -1,11 +1,9 @@
 /* =========================================================
    TrahKin — app.js
-   Pengendali utama Tahap 1 (data lokal + localStorage)
+   Pengendali utama Tahap 2 (terhubung ke Supabase via data.js)
    ========================================================= */
 
 (function () {
-  const STORAGE_KEY = "trahkin_members_v1";
-
   const SAMPLE_MEMBERS = [
     { id: "m_1", nama: "Tan Hwie Liang", panggilan: "Kongco", generasi: 1, tahunLahir: "1938" },
     { id: "m_2", nama: "Siti Aminah", panggilan: "Nyangti", generasi: 1, tahunLahir: "1942" },
@@ -18,24 +16,8 @@
 
   let members = [];
 
-  function loadMembers() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return SAMPLE_MEMBERS.slice();
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : SAMPLE_MEMBERS.slice();
-    } catch (err) {
-      if (window.Galat) window.Galat.error(err, "Gagal baca data lokal");
-      return SAMPLE_MEMBERS.slice();
-    }
-  }
-
-  function saveMembers() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
-    } catch (err) {
-      if (window.Galat) window.Galat.error(err, "Gagal simpan data lokal");
-    }
+  function saveLocalBackup() {
+    if (window.DataStore) window.DataStore.writeLocal(members);
   }
 
   function refreshTree() {
@@ -45,26 +27,67 @@
     });
   }
 
+  async function loadInitialMembers() {
+    try {
+      if (window.DataStore && window.DataStore.isConfigured()) {
+        const remote = await window.DataStore.loadAll();
+        members = remote.length > 0 ? remote : [];
+        refreshTree();
+        if (window.Galat) {
+          window.Galat.info(
+            members.length > 0
+              ? `Terhubung ke Supabase (${members.length} anggota)`
+              : "Terhubung ke Supabase. Ketuk + untuk menambah anggota."
+          );
+        }
+        return;
+      }
+    } catch (err) {
+      if (window.Galat) window.Galat.error(err, "Mode offline");
+    }
+
+    const local = window.DataStore ? window.DataStore.readLocal() : [];
+    members = local.length > 0 ? local : SAMPLE_MEMBERS.slice();
+    refreshTree();
+  }
+
   function openEditor(member) {
     if (!window.EditorSheet) return;
     window.EditorSheet.open(member, {
-      onSave(data, isEdit) {
+      async onSave(data, isEdit) {
         if (isEdit) {
           const idx = members.findIndex((m) => m.id === data.id);
           if (idx !== -1) members[idx] = data;
-          if (window.Galat) window.Galat.info(`${data.nama} diperbarui`);
         } else {
           members.push(data);
-          if (window.Galat) window.Galat.info(`${data.nama} ditambahkan`);
         }
-        saveMembers();
+        saveLocalBackup();
         refreshTree();
+
+        try {
+          if (window.DataStore && window.DataStore.isConfigured()) {
+            await window.DataStore.upsert(data);
+          }
+          if (window.Galat) {
+            window.Galat.info(isEdit ? `${data.nama} diperbarui` : `${data.nama} ditambahkan`);
+          }
+        } catch (err) {
+          if (window.Galat) window.Galat.error(err, "Gagal sinkron ke Supabase");
+        }
       },
-      onDelete(target) {
+      async onDelete(target) {
         members = members.filter((m) => m.id !== target.id);
-        saveMembers();
+        saveLocalBackup();
         refreshTree();
-        if (window.Galat) window.Galat.info(`${target.nama} dihapus`);
+
+        try {
+          if (window.DataStore && window.DataStore.isConfigured()) {
+            await window.DataStore.remove(target.id);
+          }
+          if (window.Galat) window.Galat.info(`${target.nama} dihapus`);
+        } catch (err) {
+          if (window.Galat) window.Galat.error(err, "Gagal hapus di Supabase");
+        }
       },
     });
   }
@@ -84,8 +107,7 @@
       });
     }
 
-    members = loadMembers();
-    refreshTree();
+    loadInitialMembers();
   }
 
   if (document.readyState === "loading") {
