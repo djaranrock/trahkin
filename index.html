@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#B33A3A">
   <title>TrahKin — Silsilah Keluarga</title>
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,9 +14,17 @@
       <h1>TrahKin</h1>
       <span class="subtitle">Pohon Silsilah Keluarga</span>
     </div>
-    <button id="btnResetView" class="icon-btn" title="Pusatkan Pohon" aria-label="Pusatkan Pohon">
-      ⌂
-    </button>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="btnExportBackup" class="icon-btn" title="Ekspor Backup JSON" aria-label="Ekspor Backup">
+        ↓
+      </button>
+      <button id="btnImportBackup" class="icon-btn" title="Impor Backup JSON" aria-label="Impor Backup">
+        ↑
+      </button>
+      <button id="btnResetView" class="icon-btn" title="Pusatkan Pohon" aria-label="Pusatkan Pohon">
+        ⌂
+      </button>
+    </div>
   </header>
 
   <main id="viewport" class="viewport">
@@ -42,6 +52,7 @@
   <script src="data.js"></script>
   <script src="tree.js"></script>
   <script src="editor.js"></script>
+  <script src="backup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

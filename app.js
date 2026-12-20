@@ -1,6 +1,6 @@
 /* =========================================================
    TrahKin — app.js
-   Pengendali utama Tahap 2 (terhubung ke Supabase via data.js)
+   Pengendali utama Tahap 3 (Supabase + PWA + Backup JSON)
    ========================================================= */
 
 (function () {
@@ -92,6 +92,37 @@
     });
   }
 
+  async function handleImport(importedList) {
+    for (const item of importedList) {
+      const idx = members.findIndex((m) => m.id === item.id);
+      if (idx !== -1) {
+        members[idx] = item;
+      } else {
+        members.push(item);
+      }
+      if (window.DataStore && window.DataStore.isConfigured()) {
+        try {
+          await window.DataStore.upsert(item);
+        } catch (err) {
+          if (window.Galat) window.Galat.error(err, `Gagal sinkron ${item.nama}`);
+        }
+      }
+    }
+    saveLocalBackup();
+    refreshTree();
+    if (window.Galat) {
+      window.Galat.info(`${importedList.length} anggota berhasil diimpor`);
+    }
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // Abaikan jika registrasi gagal di lingkungan lokal
+      });
+    }
+  }
+
   function init() {
     if (window.EditorSheet) window.EditorSheet.init();
 
@@ -107,6 +138,17 @@
       });
     }
 
+    const btnExport = document.getElementById("btnExportBackup");
+    if (btnExport && window.BackupTool) {
+      btnExport.addEventListener("click", () => window.BackupTool.exportJSON(members));
+    }
+
+    const btnImport = document.getElementById("btnImportBackup");
+    if (btnImport && window.BackupTool) {
+      btnImport.addEventListener("click", () => window.BackupTool.pickAndImport(handleImport));
+    }
+
+    registerServiceWorker();
     loadInitialMembers();
   }
 
