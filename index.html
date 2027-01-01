@@ -199,12 +199,14 @@ function edit(id){const p=P[id];
 show(`<h2>Edit ${esc(p.n)}</h2><label for="en">Nama panggilan</label><input id="en" value="${p.n.replace(/["&<>]/g,c=>'&#'+c.charCodeAt(0)+';')}">
 <label for="eg">Jenis kelamin</label><select id="eg"><option value="L">Laki-laki</option><option value="P" ${p.g==='P'?'selected':''}>Perempuan</option></select>
 <label for="ea">Status</label><select id="ea"><option value="">Masih ada</option><option value="1" ${p.alm?'selected':''}>Sudah meninggal</option></select>
+${[['f','Bapaknya','m'],['m','Emaknya','f']].map(([k,l,o])=>{const c=P[p[o]]?spouses(p[o]):[];return c.length?`<label for="e${k}">${l}</label><select id="e${k}"><option value="">Belum tau</option>${c.map(i=>`<option value="${i}" ${p[k]===i?'selected':''}>${esc(P[i].n)}</option>`).join('')}</select>`:''}).join('')}
 ${md('u','Ulang tahun',p.ultah)}${md('h','Haul',p.haul)}
 <label for="ew">Nomor WhatsApp (opsional)</label><input id="ew" inputmode="tel" value="${esc(p.wa)}">
 <div id="err" aria-live="polite"></div><button class="btn main" data-upd="${id}">Simpan</button>
 ${sibs(p).length>1?`<button class="btn" data-up="${id}">Geser jadi lebih tua</button>`:''}
 ${id!==me?`<button class="btn" data-del="${id}">Hapus orang ini</button>`:''}<button class="btn" data-close>Batal</button>`)}
 function upd(id){const p=P[id],n=$('en').value.trim();if(!n){$('err').textContent='Isi namanya dulu.';return}
+for(const k of['f','m'])if($('e'+k))p[k]=$('e'+k).value||0;
 Object.assign(p,{n,g:$('eg').value,alm:!!$('ea').value,ultah:getmd('u'),haul:getmd('h'),wa:$('ew').value.trim(),t:Date.now()});store();close();render()}
 function del(id){delete P[id];D[id]=Date.now();M=M.filter(x=>!x.includes(id));if(focus===id)focus=me;store();close();render()}
 function older(id){const p=P[id],l=sibs(p),i=l.indexOf(p);if(i<1){close();return}const o=l[i-1];const a=p.ord,b=o.ord;p.ord=a===b?b-.5:b;o.ord=a;p.t=o.t=Date.now();store();close();render()}
@@ -237,6 +239,9 @@ ${rel==='anak'&&sp.length?`<label for="dari">Dari ${t.g==='L'?'istri':'suami'}</
 <div id="err" aria-live="polite"></div><button class="btn main" data-save="${rel}">Simpan</button><button class="btn" data-close>Batal</button>`)}
 function save(rel){const n=$('nm').value.trim();if(!n){$('err').textContent='Isi namanya dulu.';return}
 const t=P[focus],id=uid();
+const serumah=rel==='anak'?[...kids(focus),...spouses(focus).flatMap(kids)]:rel==='kakak'||rel==='adik'?sibs(t):[];
+const sama=serumah.find(c=>c.n.toLowerCase()===n.toLowerCase());
+if(sama&&$('nm').dataset.ok!==n){$('nm').dataset.ok=n;$('err').textContent=sama.n+' udah ada. Ketuk Simpan lagi kalau ini orang lain.';return}
 const g=rel==='bapak'?'L':rel==='emak'?'P':rel==='pasangan'?(t.g==='L'?'P':'L'):$('jk').value;
 if((rel==='kakak'||rel==='adik')&&!P[t.f]&&!P[t.m]){const b=uid();add(b,'Bapaknya '+t.n,'L');t.f=b;t.t=Date.now()}
 add(id,n,g);const x=P[id];
@@ -245,7 +250,10 @@ sibs(t).forEach(s=>{if(s!==t&&!P[s[k]]&&s.f===t.f&&s.m===t.m){s[k]=id;s.t=Date.n
 if(rel==='pasangan')M.push([focus,id]);
 if(rel==='anak'){const o=$('dari')?$('dari').value:'';x[t.g==='L'?'f':'m']=focus;if(o)x[t.g==='L'?'m':'f']=o;x.ord=Math.max(0,...kids(focus).filter(c=>c.id!==id).map(c=>c.ord))+1}
 if(rel==='kakak'||rel==='adik'){const l=sibs(t),i=l.indexOf(t),nb=l[rel==='kakak'?i-1:i+1];x.f=t.f;x.m=t.m;x.ord=nb?(nb.ord+t.ord)/2:t.ord+(rel==='kakak'?-1:1)}
-store();close();render()}
+store();close();render();
+if(rel==='pasangan'){const yatim=tanpa(focus);if(yatim.length)show(`<h2>Anak ${esc(n)} juga?</h2><p>${yatim.map(c=>esc(c.n)).join(', ')} udah tercatat anak ${esc(t.n)}.</p><button class="btn main" data-link="${id}">Iya, anaknya ${esc(n)} juga</button><button class="btn" data-close>Bukan / nanti aja</button>`)}}
+const tanpa=i=>kids(i).filter(c=>!P[P[i].g==='L'?c.m:c.f]);
+function link(s){const k=P[s].g==='L'?'f':'m';tanpa(focus).forEach(c=>{c[k]=s;c.t=Date.now()});store();close();render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button'),d=b&&b.dataset;
 if(e.target===$('veil'))return close();if(!b)return;
 if(b.id==='home'){focus=me;tab=1;render()}
@@ -259,6 +267,7 @@ else if(d.add)form(d.add);
 else if(d.save)save(d.save);
 else if(d.edit)edit(d.edit);
 else if(d.upd)upd(d.upd);
+else if(d.link)link(d.link);
 else if(d.up)older(d.up);
 else if(d.del){b.dataset.sure=d.del;delete b.dataset.del;b.textContent='Yakin hapus? Ketuk sekali lagi'}
 else if(d.sure)del(d.sure);
