@@ -40,7 +40,7 @@ nav button[aria-pressed=true]{background:var(--gold);color:var(--navy);font-weig
 .li span{color:var(--brown);font-size:13px;text-align:right}
 .demo{font-size:12px;color:var(--mut);margin-top:14px}
 </style>
-<header><div><h1 id="ttl"></h1><small id="sub"></small></div><button id="home">Balik ke gue</button></header>
+<header><div><h1 id="ttl"></h1><small id="sub"></small></div><button id="home">Kembali ke saya</button></header>
 <main id="main"></main>
 <nav><button id="t1" aria-pressed="true">Pohon</button><button id="t3" aria-pressed="false">Hubungan</button><button id="t4" aria-pressed="false">Acara</button><button id="t2" aria-pressed="false">Semua</button><button id="t5" aria-pressed="false">Data</button></nav>
 <style>
@@ -84,11 +84,11 @@ nav[hidden]{display:none}
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 const KEY='trah_v1';
-const P={};let M=[],D={},me=null;
+const P={};let M=[],D={},S={},me=null;
 function add(id,n,g){P[id]={id,n,g,f:0,m:0,ord:1,alm:false,ultah:'',haul:'',wa:'',t:Date.now()}}
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-function store(){try{localStorage.setItem(KEY,JSON.stringify({app:'trah',v:1,me,P,M,D}));return true}catch(e){alert('Gagal nyimpen di HP ini. Simpan cadangan sekarang.');return false}}
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o){me=o.me;Object.assign(P,o.P);M=o.M;D=o.D||{}}}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify({app:'trah',v:1,me,P,M,D,S}));return true}catch(e){alert('Gagal menyimpan di HP ini. Segera simpan cadangan.');return false}}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){me=o.me;Object.assign(P,o.P);M=o.M;D=o.D||{};S=o.S||{}}}catch(e){}
 let focus=me,tab=1,target=null,last={};
 const $=i=>document.getElementById(i);
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -103,31 +103,32 @@ const A=anc(a),B=anc(b);let best=null;
 for(const k in A)if(B[k]){const s=A[k].length+B[k].length;if(!best||s<best.s)best={s,k}}
 if(!best)return null;
 const pa=A[best.k],pb=B[best.k],da=pa.length-1,db=pb.length-1,t=P[b],L=t.g==='L';
-if(!da&&!db)return'Gue';
-if(!db)return da===1?(L?'Bapak':'Emak'):da===2?(L?'Mbah Kakung':'Mbah Putri'):da===3?'Buyut':'Canggah';
+if(!da&&!db)return'Saya';
+if(!db)return da===1?(L?'Ayah':'Ibu'):da===2?(L?'Kakek':'Nenek'):da===3?'Buyut':'Canggah';
 if(!da)return['','Anak','Cucu','Buyut'][db]||'Canggah';
 const older=P[pb[db-1]].ord<P[pa[da-1]].ord;
-if(da===1&&db===1){const x=P[a],half=x.f&&x.m&&t.f&&t.m&&(x.f!==t.f||x.m!==t.m);return(older?(L?'Mas':'Mbak'):'Adik')+(half?(x.f===t.f?' (se-bapak)':' (se-ibu)'):'')}
-if(da===2&&db===1)return older?(L?'Pakde':'Bude'):(L?'Om':'Tante');
+if(da===1&&db===1){const x=P[a],half=x.f&&x.m&&t.f&&t.m&&(x.f!==t.f||x.m!==t.m);return(older?(L?'Kakak':'Kakak'):'Adik')+(half?(x.f===t.f?' (se-bapak)':' (se-ibu)'):'')}
+if(da===2&&db===1)return older?(L?'Paman':'Bibi'):(L?'Paman':'Bibi');
 if(da===1&&db===2)return'Keponakan';
-if(da===2&&db===2)return older?(L?'Mas':'Mbak')+' sepupu':'Adik sepupu';
-if(db===1&&da>2)return'Mbah (sodara mbah)';
-return'Sodara jauh'}
+if(da===2&&db===2)return older?(L?'Kakak':'Kakak')+' sepupu':'Adik sepupu';
+if(db===1&&da>2)return'Kakek/Nenek (saudara kakek/nenek)';
+return'Kerabat jauh'}
 function call(id){
-if(id===me)return'Gue';
+if(S[me]&&S[me][id])return S[me][id];
+if(id===me)return'Saya';
 if(!P[me])return'';
 const b=blood(me,id);if(b)return b;
 const L=P[id].g==='L',sp=spouses(me);
 if(sp.includes(id))return L?'Suami':'Istri';
-for(const s of sp){const r=blood(s,id);if(r)return r==='Bapak'||r==='Emak'?'Mertua':/Mas|Mbak|Adik/.test(r)&&!/sepupu/.test(r)?'Ipar':'Keluarga pasangan'}
+for(const s of sp){const r=blood(s,id);if(r)return r==='Ayah'||r==='Ibu'?'Mertua':/Kakak|Adik/.test(r)&&!/sepupu/.test(r)?'Ipar':'Keluarga pasangan'}
 for(const s of spouses(id)){const r=blood(me,s);if(!r)continue;
-const pair={Pakde:'Bude',Bude:'Pakde',Om:'Tante',Tante:'Om'};
+const pair={Paman:'Bibi',Bibi:'Paman'};
 if(pair[r])return pair[r];
 if(r==='Anak')return'Mantu';
-if(r==='Bapak'||r==='Emak')return L?'Bapak sambung':'Ibu sambung';
-if(r.startsWith('Mbah'))return L?'Mbah Kakung':'Mbah Putri';
-if(/^(Mas|Mbak|Adik)/.test(r)&&!/sepupu/.test(r))return'Ipar';
-return'Pasangannya '+P[s].n}
+if(r==='Ayah'||r==='Ibu')return L?'Ayah sambung':'Ibu sambung';
+if(/^(Kakek|Nenek)/.test(r))return L?'Kakek':'Nenek';
+if(/^(Kakak|Adik)/.test(r)&&!/sepupu/.test(r))return'Ipar';
+return'Pasangan '+P[s].n}
 return'Keluarga'}
 const card=p=>`<button class="p ${p.g} ${p.alm?'alm':''} ${p.id===focus?'on':''}" data-id="${p.id}"><i>${esc(p.n.replace('Mbah ','')[0].toUpperCase())}</i><b>${esc(p.n)}</b><span>${esc(call(p.id))}${p.alm?' · alm.':''}</span></button>`;
 const plus=(rel,t)=>`<button class="p add" data-add="${rel}">+ ${t}</button>`;
@@ -136,15 +137,15 @@ if(!P[me])return welcome();
 if(!P[focus])focus=me;
 document.querySelector('nav').hidden=false;
 const f=P[focus];
-$('ttl').textContent=focus===me?'Trah gue':'Dari '+f.n;
+$('ttl').textContent=focus===me?'Trah saya':'Dari '+f.n;
 $('sub').textContent=all().length+' orang · tersimpan di HP ini';
 $('home').hidden=focus===me;
 [1,2,3,4,5].forEach(i=>$('t'+i).setAttribute('aria-pressed',tab===i));
 if(tab!==1){$('ttl').textContent={2:'Semua orang',3:'Hubungan',4:'Acara keluarga',5:'Cadangan data'}[tab];$('home').hidden=true}
 if(tab===2){$('main').innerHTML='<input id="q" placeholder="Cari nama" aria-label="Cari nama"><div id="list"></div>';
-const fill=v=>$('list').innerHTML=all().filter(p=>[p.n,...(p.nama||[])].join(' ').toLowerCase().includes(v.toLowerCase())).map(p=>`<button class="li" data-id="${p.id}"><b>${esc(p.n)}</b><span>${esc(call(p.id))}</span></button>`).join('')||'<p class="demo">Nggak ketemu.</p>';
+const fill=v=>$('list').innerHTML=all().filter(p=>[p.n,...(p.nama||[])].join(' ').toLowerCase().includes(v.toLowerCase())).map(p=>`<button class="li" data-id="${p.id}"><b>${esc(p.n)}</b><span>${esc(call(p.id))}</span></button>`).join('')||'<p class="demo">Tidak ditemukan.</p>';
 $('q').oninput=e=>fill(e.target.value);fill('');return}
-if(tab===3){if(all().length<2){$('main').innerHTML='<p class="demo">Tambah keluarga dulu di tab Pohon.</p>';return}if(!P[target]||target===me)target=all().find(p=>p.id!==me).id;return relation()}
+if(tab===3){if(all().length<2){$('main').innerHTML='<p class="demo">Tambahkan keluarga terlebih dahulu di tab Pohon.</p>';return}if(!P[target]||target===me)target=all().find(p=>p.id!==me).id;return relation()}
 if(tab===5)return data();
 if(tab===4){const now=new Date();now.setHours(0,0,0,0);
 const ev=all().flatMap(p=>[[p,'Ulang tahun',p.ultah],[p,'Haul',p.haul]]).filter(e=>e[2]).map(([p,k,v])=>{const[m,d]=v.split('-').map(Number);let x=new Date(now.getFullYear(),m-1,d);if(x<now)x.setFullYear(x.getFullYear()+1);return{p,k,x}}).sort((a,b)=>a.x-b.x);
@@ -153,8 +154,8 @@ return}
 tree()}
 function path(a,b){const q=[[a]],seen={[a]:1};while(q.length){const w=q.shift(),x=w[w.length-1];if(x===b)return w;for(const y of [...parents(P[x]),...spouses(x),...kids(x).map(k=>k.id)])if(!seen[y]){seen[y]=1;q.push([...w,y])}}return null}
 function relation(){
-$('main').innerHTML=`<label class="lbl" for="who">Lu itu apanya siapa?</label><select id="who">${all().filter(p=>p.id!==me).map(p=>`<option value="${p.id}" ${p.id===target?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
-<div class="res" aria-live="polite">${esc(P[target].n)} itu<b>${esc(call(target))}</b>lu</div>
+$('main').innerHTML=`<label class="lbl" for="who">Lihat hubungan dengan</label><select id="who">${all().filter(p=>p.id!==me).map(p=>`<option value="${p.id}" ${p.id===target?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+<div class="res" aria-live="polite">${esc(P[target].n)}<b>${esc(call(target))}</b></div>
 <div class="chain">${(path(me,target)||[]).map((i,n)=>`${n?`<div class="link" style="animation-delay:${n*.35-.15}s"></div>`:''}<div style="animation-delay:${n*.35}s">${card(P[i]).replace('class="p ',`style="animation-delay:${n*.35}s" class="p `)}</div>`).join('')}</div>`;
 $('who').onchange=e=>{target=e.target.value;relation()}}
 function tree(){
@@ -163,10 +164,10 @@ const groups=sp.map(s=>({s,c:ch.filter(c=>c.f===s||c.m===s)}));
 const rest=ch.filter(c=>!groups.some(g=>g.c.includes(c)));
 if(rest.length)groups.push({s:null,c:rest});
 $('main').innerHTML=`<div id="scroll"><div id="stage"><svg id="wires" aria-hidden="true"></svg>
-<div class="tier" id="ortu">${f.f?card(P[f.f]):plus('bapak','Bapak')}${f.m?card(P[f.m]):plus('emak','Emak')}</div>
+<div class="tier" id="ortu">${f.f?card(P[f.f]):plus('bapak','Ayah')}${f.m?card(P[f.m]):plus('emak','Ibu')}</div>
 <div class="tier" id="sib">${sibs(f).map(card).join('')}</div>
 <div class="fams">${groups.map(g=>`<div class="fg" data-g><div class="tier">${g.s?card(P[g.s]):''}</div><div class="tier">${g.c.map(card).join('')}</div></div>`).join('')}</div></div></div>
-<div class="row">${plus('pasangan',f.g==='L'?'Istri':'Suami')}${plus('anak','Anak')}</div><p class="demo">Ketuk orang buat liat profilnya.</p>`;
+<div class="row">${plus('pasangan',f.g==='L'?'Istri':'Suami')}${plus('anak','Anak')}</div><p class="demo">Ketuk nama untuk melihat biodata.</p>`;
 wire();move()}
 function wire(){
 const st=$('stage'),o=st.getBoundingClientRect(),k=o.width/st.offsetWidth||1;
@@ -196,9 +197,9 @@ function profile(id){const p=P[id],b=parents(p).map(x=>P[x].n).join(' & ');
 const wa=p.wa.replace(/\D/g,'').replace(/^0/,'62');
 show(`<h2>${esc(p.n)}${p.alm?' (alm.)':''}</h2><p>${esc(call(id))}${b?' · anak dari '+esc(b):''}</p>
 ${bio(p)}<button class="btn main" data-view="${id}">Lihat dari ${esc(p.n)}</button>
-${id!==me?`<button class="btn" data-path="${id}">Tunjukin jalur hubungannya</button>`:''}
+${id!==me?`<button class="btn" data-path="${id}">Tampilkan jalur hubungan</button>`:''}
 ${wa?`<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">Chat WhatsApp</a>`:''}
-<button class="btn" data-more="${id}">Tambah keluarganya</button>
+<button class="btn" data-more="${id}">Tambah keluarga</button>
 <button class="btn" data-edit="${id}">Edit</button>
 <button class="btn" data-close>Tutup</button>`)}
 const bio=p=>{const r=[];if(p.nama&&p.nama.length)r.push(['Nama',p.nama.join('\n')]);
@@ -208,26 +209,27 @@ const md=(k,l,v)=>{const[m,d]=(v||'-').split('-').map(Number);return`<label>${l}
 const getmd=k=>{const d=$(k+'d').value,m=$(k+'m').value;return d&&m?m+'-'+d:''};
 function edit(id){const p=P[id];
 show(`<h2>Edit ${esc(p.n)}</h2>${nameFields(p.nama||[])}<label for="en">Nama panggilan</label><input id="en" value="${attr(p.n)}">
+<label for="es">Panggilan saya untuk orang ini (opsional)</label><input id="es" placeholder="Contoh: Mama, Oo, Kokoh, Pakde" value="${attr(S[me]&&S[me][id])}">
 <label for="eg">Jenis kelamin</label><select id="eg"><option value="L">Laki-laki</option><option value="P" ${p.g==='P'?'selected':''}>Perempuan</option></select>
 <label for="ea">Status</label><select id="ea"><option value="">Masih ada</option><option value="1" ${p.alm?'selected':''}>Sudah meninggal</option></select>
-${[['f','Bapaknya','m'],['m','Emaknya','f']].map(([k,l,o])=>{const c=P[p[o]]?spouses(p[o]):[];return c.length?`<label for="e${k}">${l}</label><select id="e${k}"><option value="">Belum tau</option>${c.map(i=>`<option value="${i}" ${p[k]===i?'selected':''}>${esc(P[i].n)}</option>`).join('')}</select>`:''}).join('')}
+${[['f','Ayah','m'],['m','Ibu','f']].map(([k,l,o])=>{const c=P[p[o]]?spouses(p[o]):[];return c.length?`<label for="e${k}">${l}</label><select id="e${k}"><option value="">Belum diketahui</option>${c.map(i=>`<option value="${i}" ${p[k]===i?'selected':''}>${esc(P[i].n)}</option>`).join('')}</select>`:''}).join('')}
 ${md('u','Ulang tahun',p.ultah)}${md('h','Haul',p.haul)}
 ${BIO.map(([k,l])=>`<label for="b_${k}">${l} (opsional)</label>${k==='ket'?`<textarea id="b_${k}" class="in" rows="3">${attr(p[k])}</textarea>`:`<input id="b_${k}" class="in" ${k==='th'||k==='wafat'?'inputmode="numeric"':''} value="${attr(p[k])}">`}`).join('')}
 <label for="ew">Nomor WhatsApp (opsional)</label><input id="ew" inputmode="tel" value="${esc(p.wa)}">
 <div id="err" aria-live="polite"></div><button class="btn main" data-upd="${id}">Simpan</button>
-${sibs(p).length>1?`<button class="btn" data-up="${id}">Geser jadi lebih tua</button>`:''}
+${sibs(p).length>1?`<button class="btn" data-up="${id}">Geser menjadi lebih tua</button>`:''}
 ${id!==me?`<button class="btn" data-del="${id}">Hapus orang ini</button>`:''}<button class="btn" data-close>Batal</button>`)}
-function upd(id){const p=P[id],nama=getNames(),n=$('en').value.trim()||(nama[0]||'').split(' ')[0];if(!n){$('err').textContent='Isi nama atau panggilannya dulu.';return}
-p.nama=nama;for(const[k]of BIO)p[k]=$('b_'+k).value.trim();
+function upd(id){const p=P[id],nama=getNames(),n=$('en').value.trim()||(nama[0]||'').split(' ')[0];if(!n){$('err').textContent='Isi nama atau nama panggilan.';return}
+p.nama=nama;const es=$('es').value.trim();S[me]=S[me]||{};if(es)S[me][id]=es;else delete S[me][id];for(const[k]of BIO)p[k]=$('b_'+k).value.trim();
 for(const k of['f','m'])if($('e'+k))p[k]=$('e'+k).value||0;
 Object.assign(p,{n,g:$('eg').value,alm:!!$('ea').value,ultah:getmd('u'),haul:getmd('h'),wa:$('ew').value.trim(),t:Date.now()});store();close();render()}
 function del(id){delete P[id];D[id]=Date.now();M=M.filter(x=>!x.includes(id));if(focus===id)focus=me;store();close();render()}
 function older(id){const p=P[id],l=sibs(p),i=l.indexOf(p);if(i<1){close();return}const o=l[i-1];const a=p.ord,b=o.ord;p.ord=a===b?b-.5:b;o.ord=a;p.t=o.t=Date.now();store();close();render()}
 function welcome(){document.querySelector('nav').hidden=true;$('ttl').textContent='Trah';$('sub').textContent='Kenali akarmu';$('home').hidden=true;
-$('main').innerHTML=`<div class="res" style="text-align:left"><label for="nm">Nama panggilan lu</label><input id="nm" class="in"><label for="jk">Jenis kelamin</label><select id="jk" class="in"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><div id="err" aria-live="polite"></div><button class="btn main" data-start>Mulai</button></div><button class="btn" data-imp>Gue punya file dari sodara</button>`}
-function start(){const n=$('nm').value.trim();if(!n){$('err').textContent='Isi nama dulu.';return}me=focus=uid();add(me,n,$('jk').value);store();render()}
-function data(){$('main').innerHTML=`<div class="res"><p>Data cuma ada di HP ini. Kalau HP hilang atau data browser dihapus, silsilahnya ikut hilang.</p></div><button class="btn main" data-exp>Simpan cadangan / kirim ke sodara</button><button class="btn" data-imp>Gabungin file dari sodara</button><p class="demo">File berisi data pribadi keluarga. Kirim langsung ke orangnya, jangan ke grup besar.</p>`}
-async function exp(){const file=new File([JSON.stringify({app:'trah',v:1,me,P,M,D})],'trah-'+new Date().toLocaleDateString('sv')+'.json',{type:'application/json'});
+$('main').innerHTML=`<div class="res" style="text-align:left"><label for="nm">Nama panggilan Anda</label><input id="nm" class="in"><label for="jk">Jenis kelamin</label><select id="jk" class="in"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><div id="err" aria-live="polite"></div><button class="btn main" data-start>Mulai</button></div><button class="btn" data-imp>Saya punya file dari keluarga</button>`}
+function start(){const n=$('nm').value.trim();if(!n){$('err').textContent='Isi nama terlebih dahulu.';return}me=focus=uid();add(me,n,$('jk').value);store();render()}
+function data(){$('main').innerHTML=`<div class="res"><p>Data cuma ada di HP ini. Kalau HP hilang atau data browser dihapus, silsilahnya ikut hilang.</p></div><button class="btn main" data-exp>Simpan cadangan / kirim ke keluarga</button><button class="btn" data-imp>Gabungkan file dari keluarga</button><p class="demo">File berisi data pribadi keluarga. Kirim langsung ke orangnya, jangan ke grup besar.</p>`}
+async function exp(){const file=new File([JSON.stringify({app:'trah',v:1,me,P,M,D,S})],'trah-'+new Date().toLocaleDateString('sv')+'.json',{type:'application/json'});
 if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const okId=i=>typeof i==='string'&&/^[\w-]{1,40}$/.test(i);
@@ -238,26 +240,29 @@ let baru=0;for(const[i,x]of Object.entries(o.P)){if(!okId(i)||!x||!str(x.n))cont
 P[i]={id:i,n:str(x.n),g:x.g==='P'?'P':'L',f:okId(x.f)?x.f:0,m:okId(x.m)?x.m:0,ord:+x.ord||1,alm:!!x.alm,ultah:/^\d\d?-\d\d?$/.test(x.ultah)?x.ultah:'',haul:/^\d\d?-\d\d?$/.test(x.haul)?x.haul:'',wa:str(x.wa).replace(/[^\d+ -]/g,''),t,nama:Array.isArray(x.nama)?x.nama.map(str).filter(Boolean).slice(0,20):[]};
 for(const[k]of BIO)P[i][k]=typeof x[k]==='string'?x[k].slice(0,500):''}
 for(const[a,b]of o.M)if(P[a]&&P[b]&&!M.some(x=>x.includes(a)&&x.includes(b)))M.push([a,b]);
-M=M.filter(x=>P[x[0]]&&P[x[1]]);return baru}
+M=M.filter(x=>P[x[0]]&&P[x[1]]);
+for(const[who,list]of Object.entries(o.S||{}))if(okId(who)&&who!==me&&list){const t=S[who]||(S[who]={});for(const[i,v]of Object.entries(list))if(okId(i)&&str(v))t[i]=str(v)}
+else if(who===me&&!S[me]&&list){S[me]={};for(const[i,v]of Object.entries(list))if(okId(i)&&str(v))S[me][i]=str(v)}
+return baru}
 function imp(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
 i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text()),n=merge(o);
-if(!P[me]){show(`<h2>Lu yang mana?</h2>${all().map(p=>`<button class="btn" data-iam="${p.id}">${esc(p.n)}</button>`).join('')}<button class="btn" data-new>Gue belum ada di daftar</button>`);return}
-store();render();show(`<h2>Beres</h2><p>${n} orang baru masuk.</p><button class="btn main" data-close>Oke</button>`)}
-catch(e){show('<h2>Filenya nggak kebaca</h2><p>Pilih file cadangan dari aplikasi Trah.</p><button class="btn main" data-close>Oke</button>')}};i.click()}
-const REL={bapak:'Bapak',emak:'Emak',anak:'Anak',kakak:'Kakak',adik:'Adik',pasangan:'Pasangan'};
+if(!P[me]){show(`<h2>Anda yang mana?</h2>${all().map(p=>`<button class="btn" data-iam="${p.id}">${esc(p.n)}</button>`).join('')}<button class="btn" data-new>Saya belum ada di daftar</button>`);return}
+store();render();show(`<h2>Selesai</h2><p>${n} orang baru masuk.</p><button class="btn main" data-close>Tutup</button>`)}
+catch(e){show('<h2>File tidak dapat dibaca</h2><p>Pilih file cadangan dari aplikasi Trah.</p><button class="btn main" data-close>Tutup</button>')}};i.click()}
+const REL={bapak:'Ayah',emak:'Ibu',anak:'Anak',kakak:'Kakak',adik:'Adik',pasangan:'Pasangan'};
 function form(rel){const t=P[focus],sp=spouses(focus);
 show(`<h2>Tambah ${rel==='pasangan'?(t.g==='L'?'istri':'suami'):REL[rel].toLowerCase()}</h2><p>${rel==='anak'?'Anak':REL[rel]} dari ${esc(t.n)}</p>
 ${nameFields([])}<label for="nm">Nama panggilan</label><input id="nm" autocomplete="off">
 ${['anak','kakak','adik'].includes(rel)?'<label for="jk">Jenis kelamin</label><select id="jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>':''}
-${rel==='anak'&&sp.length?`<label for="dari">Dari ${t.g==='L'?'istri':'suami'}</label><select id="dari">${sp.map(s=>`<option value="${s}">${esc(P[s].n)}</option>`).join('')}<option value="">Belum tau</option></select>`:''}
+${rel==='anak'&&sp.length?`<label for="dari">Dari ${t.g==='L'?'istri':'suami'}</label><select id="dari">${sp.map(s=>`<option value="${s}">${esc(P[s].n)}</option>`).join('')}<option value="">Belum diketahui</option></select>`:''}
 <div id="err" aria-live="polite"></div><button class="btn main" data-save="${rel}">Simpan</button><button class="btn" data-close>Batal</button>`)}
-function save(rel){const nama=getNames(),n=$('nm').value.trim()||(nama[0]||'').split(' ')[0];if(!n){$('err').textContent='Isi nama atau panggilannya dulu.';return}
+function save(rel){const nama=getNames(),n=$('nm').value.trim()||(nama[0]||'').split(' ')[0];if(!n){$('err').textContent='Isi nama atau nama panggilan.';return}
 const t=P[focus],id=uid();
 const serumah=rel==='anak'?[...kids(focus),...spouses(focus).flatMap(kids)]:rel==='kakak'||rel==='adik'?sibs(t):[];
 const sama=serumah.find(c=>c.n.toLowerCase()===n.toLowerCase());
-if(sama&&$('nm').dataset.ok!==n){$('nm').dataset.ok=n;$('err').textContent=sama.n+' udah ada. Ketuk Simpan lagi kalau ini orang lain.';return}
+if(sama&&$('nm').dataset.ok!==n){$('nm').dataset.ok=n;$('err').textContent=sama.n+' sudah ada. Ketuk Simpan lagi jika ini orang lain.';return}
 const g=rel==='bapak'?'L':rel==='emak'?'P':rel==='pasangan'?(t.g==='L'?'P':'L'):$('jk').value;
-if((rel==='kakak'||rel==='adik')&&!P[t.f]&&!P[t.m]){const b=uid();add(b,'Bapaknya '+t.n,'L');t.f=b;t.t=Date.now()}
+if((rel==='kakak'||rel==='adik')&&!P[t.f]&&!P[t.m]){const b=uid();add(b,'Ayah '+t.n,'L');t.f=b;t.t=Date.now()}
 add(id,n,g);const x=P[id];x.nama=nama;
 if(rel==='bapak'||rel==='emak'){const k=rel==='bapak'?'f':'m',o=rel==='bapak'?t.m:t.f;
 sibs(t).forEach(s=>{if(s!==t&&!P[s[k]]&&s.f===t.f&&s.m===t.m){s[k]=id;s.t=Date.now()}});t[k]=id;t.t=Date.now();if(P[o])M.push([id,o])}
@@ -265,7 +270,7 @@ if(rel==='pasangan')M.push([focus,id]);
 if(rel==='anak'){const o=$('dari')?$('dari').value:'';x[t.g==='L'?'f':'m']=focus;if(o)x[t.g==='L'?'m':'f']=o;x.ord=Math.max(0,...kids(focus).filter(c=>c.id!==id).map(c=>c.ord))+1}
 if(rel==='kakak'||rel==='adik'){const l=sibs(t),i=l.indexOf(t),nb=l[rel==='kakak'?i-1:i+1];x.f=t.f;x.m=t.m;x.ord=nb?(nb.ord+t.ord)/2:t.ord+(rel==='kakak'?-1:1)}
 store();close();render();
-if(rel==='pasangan'){const yatim=tanpa(focus);if(yatim.length)show(`<h2>Anak ${esc(n)} juga?</h2><p>${yatim.map(c=>esc(c.n)).join(', ')} udah tercatat anak ${esc(t.n)}.</p><button class="btn main" data-link="${id}">Iya, anaknya ${esc(n)} juga</button><button class="btn" data-close>Bukan / nanti aja</button>`)}}
+if(rel==='pasangan'){const yatim=tanpa(focus);if(yatim.length)show(`<h2>Anak ${esc(n)} juga?</h2><p>${yatim.map(c=>esc(c.n)).join(', ')} sudah tercatat sebagai anak ${esc(t.n)}.</p><button class="btn main" data-link="${id}">Ya, anak ${esc(n)} juga</button><button class="btn" data-close>Bukan / nanti saja</button>`)}}
 const tanpa=i=>kids(i).filter(c=>!P[P[i].g==='L'?c.m:c.f]);
 function link(s){const k=P[s].g==='L'?'f':'m';tanpa(focus).forEach(c=>{c[k]=s;c.t=Date.now()});store();close();render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button'),d=b&&b.dataset;
