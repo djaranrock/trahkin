@@ -1,58 +1,276 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#B33A3A">
-  <title>TrahKin — Silsilah Keluarga</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trah</title>
+<meta name="theme-color" content="#1f2a4a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#1f2a4a;--gold:#e6a92c;--brown:#8a4b26;--green:#416b50;--bg:#eef0e9;--card:#fff;--mut:#6b6f7b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--navy);max-width:480px;margin:0 auto;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <h1>TrahKin</h1>
-      <span class="subtitle">Pohon Silsilah Keluarga</span>
-    </div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <button id="btnExportBackup" class="icon-btn" title="Ekspor Backup JSON" aria-label="Ekspor Backup">
-        ↓
-      </button>
-      <button id="btnImportBackup" class="icon-btn" title="Impor Backup JSON" aria-label="Impor Backup">
-        ↑
-      </button>
-      <button id="btnResetView" class="icon-btn" title="Pusatkan Pohon" aria-label="Pusatkan Pohon">
-        ⌂
-      </button>
-    </div>
-  </header>
-
-  <main id="viewport" class="viewport">
-    <div id="treeCanvas" class="tree-canvas"></div>
-  </main>
-
-  <button id="btnAddMember" class="fab" aria-label="Tambah Anggota">+</button>
-
-  <!-- Backdrop & Bottom Sheet Editor -->
-  <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
-  <section id="editorSheet" class="bottom-sheet" hidden>
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <h2 id="sheetTitle">Detail Anggota</h2>
-      <button id="btnCloseSheet" class="icon-btn" aria-label="Tutup">✕</button>
-    </div>
-    <div id="sheetBody" class="sheet-body"></div>
-  </section>
-
-  <!-- Toast Galat / Notifikasi -->
-  <div id="toastBox" class="toast" hidden></div>
-
-  <script src="galat.js"></script>
-  <script src="config.js"></script>
-  <script src="data.js"></script>
-  <script src="tree.js"></script>
-  <script src="editor.js"></script>
-  <script src="backup.js"></script>
-  <script src="app.js"></script>
+<style>
+header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:2}
+header h1{font-size:18px}header small{display:block;opacity:.7;font-size:12px}
+#home{background:var(--gold);color:var(--navy);border-radius:99px;padding:8px 12px;font-weight:600;font-size:13px}
+main{padding:12px 10px 90px;text-align:center}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:4px 0 6px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.stem{width:2px;height:18px;background:var(--brown);margin:4px auto}
+.p{background:var(--card);border-radius:14px;padding:8px 4px;width:82px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent}
+.p i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;background:var(--navy)}
+.p.P i{background:var(--green)}.p.alm i{filter:grayscale(1);opacity:.6}
+.p b{font-size:13px;line-height:1.2}.p span{font-size:11px;color:var(--brown);line-height:1.2}
+.p.on{border-color:var(--gold);background:#fff8e8}
+.p.add{border:2px dashed #b9bcae;background:none;color:var(--mut);justify-content:center;min-height:90px}
+.sib{border-top:2px solid var(--brown);padding-top:10px}
+.fam{background:#e2e5da;border-radius:16px;padding:10px 6px;margin-bottom:8px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;background:#fff;display:flex;padding:8px;gap:8px}
+nav button{flex:1;padding:10px 2px;font-size:13px;border-radius:99px;color:var(--mut)}
+nav button[aria-pressed=true]{background:var(--gold);color:var(--navy);font-weight:600}
+#q{width:100%;padding:11px 14px;border-radius:12px;border:0;background:#fff;margin-bottom:8px}
+.li{display:flex;justify-content:space-between;width:100%;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:6px;text-align:left;gap:8px}
+.li span{color:var(--brown);font-size:13px;text-align:right}
+.demo{font-size:12px;color:var(--mut);margin-top:14px}
+</style>
+<header><div><h1 id="ttl"></h1><small id="sub"></small></div><button id="home">Balik ke gue</button></header>
+<main id="main"></main>
+<nav><button id="t1" aria-pressed="true">Pohon</button><button id="t3" aria-pressed="false">Hubungan</button><button id="t4" aria-pressed="false">Acara</button><button id="t2" aria-pressed="false">Semua</button><button id="t5" aria-pressed="false">Data</button></nav>
+<style>
+#scroll{overflow-x:auto;overflow-y:hidden}
+#stage{position:relative;width:max-content;margin:0 auto;transform-origin:top left}
+#wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--brown);stroke-width:2;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s .25s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tier{display:flex;justify-content:center;gap:8px;margin-bottom:38px;position:relative}
+.tier .p{box-shadow:0 3px 10px #1f2a4a18;flex:none}
+.fams{display:flex;justify-content:center;gap:18px;align-items:flex-start}
+.fg{display:flex;flex-direction:column;align-items:center}
+.fg .tier{margin-bottom:32px}
+.p.on{box-shadow:0 0 0 4px #e6a92c55}
+.chain{display:flex;flex-direction:column;align-items:center}
+.chain .p{width:150px;animation:pop .4s both}
+.link{width:6px;height:28px;border-radius:3px;background:var(--gold);transform-origin:top;animation:grow .4s both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes grow{from{transform:scaleY(0)}}
+.res{background:#fff;border-radius:16px;padding:14px;margin:10px 0}
+.res b{font-size:22px;color:var(--brown);display:block}
+#who{width:100%;padding:12px;border-radius:12px;border:0;background:#fff}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;animation-delay:0s!important}}
+</style>
+<style>
+#veil{position:fixed;inset:0;background:#0007;z-index:3;display:flex;align-items:flex-end;justify-content:center}
+#veil[hidden]{display:none}
+#sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:480px;max-height:85vh;overflow:auto;padding:18px}
+#sheet h2{font-size:20px}#sheet p{color:var(--mut);margin:4px 0 12px;font-size:14px}
+.btn{display:block;width:100%;padding:12px;border-radius:12px;margin-top:8px;background:var(--bg);font-weight:600}
+.btn.main{background:var(--gold)}
+#sheet label{display:block;font-size:12px;color:var(--mut);margin-top:10px}
+#sheet input,#sheet select{width:100%;padding:11px;border-radius:10px;border:1px solid #d5d8cd;background:#fff}
+#err{color:#a32d2d;font-size:13px}
+a.btn{text-align:center;text-decoration:none;color:inherit}
+.in{width:100%;padding:11px;border-radius:10px;border:1px solid #d5d8cd;background:#fff;margin:4px 0 10px}
+nav[hidden]{display:none}
+</style>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>
+const KEY='trah_v1';
+const P={};let M=[],D={},me=null;
+function add(id,n,g){P[id]={id,n,g,f:0,m:0,ord:1,alm:false,ultah:'',haul:'',wa:'',t:Date.now()}}
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function store(){try{localStorage.setItem(KEY,JSON.stringify({app:'trah',v:1,me,P,M,D}));return true}catch(e){alert('Gagal nyimpen di HP ini. Simpan cadangan sekarang.');return false}}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){me=o.me;Object.assign(P,o.P);M=o.M;D=o.D||{}}}catch(e){}
+let focus=me,tab=1,target=null,last={};
+const $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const all=()=>Object.values(P);
+const parents=p=>[p.f,p.m].filter(i=>P[i]);
+const spouses=id=>M.filter(x=>x.includes(id)).map(x=>x[0]===id?x[1]:x[0]).filter(i=>P[i]);
+const kids=id=>all().filter(p=>p.f===id||p.m===id).sort((a,b)=>a.ord-b.ord);
+const sibs=p=>all().filter(q=>q.id===p.id||(p.f&&q.f===p.f)||(p.m&&q.m===p.m)).sort((a,b)=>a.ord-b.ord);
+function anc(id){const r={[id]:[id]},q=[id];while(q.length){const x=q.shift();for(const y of parents(P[x]))if(!r[y]){r[y]=[...r[x],y];q.push(y)}}return r}
+function blood(a,b){
+const A=anc(a),B=anc(b);let best=null;
+for(const k in A)if(B[k]){const s=A[k].length+B[k].length;if(!best||s<best.s)best={s,k}}
+if(!best)return null;
+const pa=A[best.k],pb=B[best.k],da=pa.length-1,db=pb.length-1,t=P[b],L=t.g==='L';
+if(!da&&!db)return'Gue';
+if(!db)return da===1?(L?'Bapak':'Emak'):da===2?(L?'Mbah Kakung':'Mbah Putri'):da===3?'Buyut':'Canggah';
+if(!da)return['','Anak','Cucu','Buyut'][db]||'Canggah';
+const older=P[pb[db-1]].ord<P[pa[da-1]].ord;
+if(da===1&&db===1){const x=P[a],half=x.f&&x.m&&t.f&&t.m&&(x.f!==t.f||x.m!==t.m);return(older?(L?'Mas':'Mbak'):'Adik')+(half?(x.f===t.f?' (se-bapak)':' (se-ibu)'):'')}
+if(da===2&&db===1)return older?(L?'Pakde':'Bude'):(L?'Om':'Tante');
+if(da===1&&db===2)return'Keponakan';
+if(da===2&&db===2)return older?(L?'Mas':'Mbak')+' sepupu':'Adik sepupu';
+if(db===1&&da>2)return'Mbah (sodara mbah)';
+return'Sodara jauh'}
+function call(id){
+if(id===me)return'Gue';
+if(!P[me])return'';
+const b=blood(me,id);if(b)return b;
+const L=P[id].g==='L',sp=spouses(me);
+if(sp.includes(id))return L?'Suami':'Istri';
+for(const s of sp){const r=blood(s,id);if(r)return r==='Bapak'||r==='Emak'?'Mertua':/Mas|Mbak|Adik/.test(r)&&!/sepupu/.test(r)?'Ipar':'Keluarga pasangan'}
+for(const s of spouses(id)){const r=blood(me,s);if(!r)continue;
+const pair={Pakde:'Bude',Bude:'Pakde',Om:'Tante',Tante:'Om'};
+if(pair[r])return pair[r];
+if(r==='Anak')return'Mantu';
+if(r==='Bapak'||r==='Emak')return L?'Bapak sambung':'Ibu sambung';
+if(r.startsWith('Mbah'))return L?'Mbah Kakung':'Mbah Putri';
+if(/^(Mas|Mbak|Adik)/.test(r)&&!/sepupu/.test(r))return'Ipar';
+return'Pasangannya '+P[s].n}
+return'Keluarga'}
+const card=p=>`<button class="p ${p.g} ${p.alm?'alm':''} ${p.id===focus?'on':''}" data-id="${p.id}"><i>${esc(p.n.replace('Mbah ','')[0].toUpperCase())}</i><b>${esc(p.n)}</b><span>${esc(call(p.id))}${p.alm?' · alm.':''}</span></button>`;
+const plus=(rel,t)=>`<button class="p add" data-add="${rel}">+ ${t}</button>`;
+function render(){
+if(!P[me])return welcome();
+if(!P[focus])focus=me;
+document.querySelector('nav').hidden=false;
+const f=P[focus];
+$('ttl').textContent=focus===me?'Trah gue':'Dari '+f.n;
+$('sub').textContent=all().length+' orang · tersimpan di HP ini';
+$('home').hidden=focus===me;
+[1,2,3,4,5].forEach(i=>$('t'+i).setAttribute('aria-pressed',tab===i));
+if(tab!==1){$('ttl').textContent={2:'Semua orang',3:'Hubungan',4:'Acara keluarga',5:'Cadangan data'}[tab];$('home').hidden=true}
+if(tab===2){$('main').innerHTML='<input id="q" placeholder="Cari nama" aria-label="Cari nama"><div id="list"></div>';
+const fill=v=>$('list').innerHTML=all().filter(p=>p.n.toLowerCase().includes(v.toLowerCase())).map(p=>`<button class="li" data-id="${p.id}"><b>${esc(p.n)}</b><span>${esc(call(p.id))}</span></button>`).join('')||'<p class="demo">Nggak ketemu.</p>';
+$('q').oninput=e=>fill(e.target.value);fill('');return}
+if(tab===3){if(all().length<2){$('main').innerHTML='<p class="demo">Tambah keluarga dulu di tab Pohon.</p>';return}if(!P[target]||target===me)target=all().find(p=>p.id!==me).id;return relation()}
+if(tab===5)return data();
+if(tab===4){const now=new Date();now.setHours(0,0,0,0);
+const ev=all().flatMap(p=>[[p,'Ulang tahun',p.ultah],[p,'Haul',p.haul]]).filter(e=>e[2]).map(([p,k,v])=>{const[m,d]=v.split('-').map(Number);let x=new Date(now.getFullYear(),m-1,d);if(x<now)x.setFullYear(x.getFullYear()+1);return{p,k,x}}).sort((a,b)=>a.x-b.x);
+$('main').innerHTML=ev.map(e=>`<button class="li" data-id="${e.p.id}"><b>${esc(e.p.n)}</b><span>${e.k} · ${e.x.toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</span></button>`).join('')||'<p class="demo">Belum ada acara. Isi dari profil orang, tombol Edit.</p>';
+return}
+tree()}
+function path(a,b){const q=[[a]],seen={[a]:1};while(q.length){const w=q.shift(),x=w[w.length-1];if(x===b)return w;for(const y of [...parents(P[x]),...spouses(x),...kids(x).map(k=>k.id)])if(!seen[y]){seen[y]=1;q.push([...w,y])}}return null}
+function relation(){
+$('main').innerHTML=`<label class="lbl" for="who">Lu itu apanya siapa?</label><select id="who">${all().filter(p=>p.id!==me).map(p=>`<option value="${p.id}" ${p.id===target?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+<div class="res" aria-live="polite">${esc(P[target].n)} itu<b>${esc(call(target))}</b>lu</div>
+<div class="chain">${(path(me,target)||[]).map((i,n)=>`${n?`<div class="link" style="animation-delay:${n*.35-.15}s"></div>`:''}<div style="animation-delay:${n*.35}s">${card(P[i]).replace('class="p ',`style="animation-delay:${n*.35}s" class="p `)}</div>`).join('')}</div>`;
+$('who').onchange=e=>{target=e.target.value;relation()}}
+function tree(){
+const f=P[focus],sp=spouses(focus),ch=kids(focus);
+const groups=sp.map(s=>({s,c:ch.filter(c=>c.f===s||c.m===s)}));
+const rest=ch.filter(c=>!groups.some(g=>g.c.includes(c)));
+if(rest.length)groups.push({s:null,c:rest});
+$('main').innerHTML=`<div id="scroll"><div id="stage"><svg id="wires" aria-hidden="true"></svg>
+<div class="tier" id="ortu">${f.f?card(P[f.f]):plus('bapak','Bapak')}${f.m?card(P[f.m]):plus('emak','Emak')}</div>
+<div class="tier" id="sib">${sibs(f).map(card).join('')}</div>
+<div class="fams">${groups.map(g=>`<div class="fg" data-g><div class="tier">${g.s?card(P[g.s]):''}</div><div class="tier">${g.c.map(card).join('')}</div></div>`).join('')}</div></div></div>
+<div class="row">${plus('pasangan',f.g==='L'?'Istri':'Suami')}${plus('anak','Anak')}</div><p class="demo">Ketuk orang buat liat profilnya.</p>`;
+wire();move()}
+function wire(){
+const st=$('stage'),o=st.getBoundingClientRect(),k=o.width/st.offsetWidth||1;
+const pt=(el,bottom)=>{const r=el.getBoundingClientRect();return[(r.left+r.width/2-o.left)/k,((bottom?r.bottom:r.top)-o.top)/k]};
+let d='';const link=(a,b,lift)=>{const y=b[1]-lift;d+=`<path pathLength="1" d="M${a[0]} ${a[1]}V${y}H${b[0]}V${b[1]}"/>`};
+const up=[...$('ortu').children].filter(e=>e.dataset.id),sib=[...$('sib').children],me_=$('sib').querySelector('.on');
+if(up.length){const a=up.map(e=>pt(e,1)),mid=[a.reduce((t,x)=>t+x[0],0)/a.length,a[0][1]+10];
+d+=`<path pathLength="1" d="M${a[0][0]} ${a[0][1]}v10H${a[a.length-1][0]}v-10"/>`;sib.forEach(e=>link(mid,pt(e),16))}
+document.querySelectorAll('[data-g]').forEach((g,i)=>{const[s,c]=g.children,w=s.firstElementChild;
+if(w)link(pt(me_,1),pt(w),14+i*7);[...c.children].forEach(x=>link(w?pt(w,1):pt(me_,1),pt(x),14))});
+const W=$('wires');W.setAttribute('width',st.offsetWidth);W.setAttribute('height',st.offsetHeight);W.innerHTML=d;
+const sc=Math.max(.72,Math.min(1,$('scroll').clientWidth/st.offsetWidth));st.style.zoom=sc;
+const s=$('scroll');s.scrollLeft=(s.scrollWidth-s.clientWidth)/2}
+function move(){
+const now={};$('stage').querySelectorAll('[data-id]').forEach(e=>{const r=e.getBoundingClientRect();now[e.dataset.id]=[r.left,r.top+scrollY];
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const o=last[e.dataset.id];
+e.animate(o?[{transform:`translate(${o[0]-r.left}px,${o[1]-r.top-scrollY}px)`},{transform:'none'}]:[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'})});last=now}
+function show(h){$('sheet').innerHTML=h;$('veil').hidden=false}
+const close=()=>$('veil').hidden=true;
+function profile(id){const p=P[id],b=parents(p).map(x=>P[x].n).join(' & ');
+const wa=p.wa.replace(/\D/g,'').replace(/^0/,'62');
+show(`<h2>${esc(p.n)}${p.alm?' (alm.)':''}</h2><p>${esc(call(id))}${b?' · anak dari '+esc(b):''}</p>
+<button class="btn main" data-view="${id}">Lihat dari ${esc(p.n)}</button>
+${id!==me?`<button class="btn" data-path="${id}">Tunjukin jalur hubungannya</button>`:''}
+${wa?`<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">Chat WhatsApp</a>`:''}
+<button class="btn" data-more="${id}">Tambah keluarganya</button>
+<button class="btn" data-edit="${id}">Edit</button>
+<button class="btn" data-close>Tutup</button>`)}
+const md=(k,l,v)=>{const[m,d]=(v||'-').split('-').map(Number);return`<label>${l} (opsional, tanpa tahun)</label><div style="display:flex;gap:8px"><select id="${k}d" aria-label="Tanggal ${l}"><option value="">Tgl</option>${Array.from({length:31},(_,i)=>`<option ${d===i+1?'selected':''}>${i+1}</option>`).join('')}</select><select id="${k}m" aria-label="Bulan ${l}"><option value="">Bulan</option>${'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ').map((n,i)=>`<option value="${i+1}" ${m===i+1?'selected':''}>${n}</option>`).join('')}</select></div>`};
+const getmd=k=>{const d=$(k+'d').value,m=$(k+'m').value;return d&&m?m+'-'+d:''};
+function edit(id){const p=P[id];
+show(`<h2>Edit ${esc(p.n)}</h2><label for="en">Nama panggilan</label><input id="en" value="${p.n.replace(/["&<>]/g,c=>'&#'+c.charCodeAt(0)+';')}">
+<label for="eg">Jenis kelamin</label><select id="eg"><option value="L">Laki-laki</option><option value="P" ${p.g==='P'?'selected':''}>Perempuan</option></select>
+<label for="ea">Status</label><select id="ea"><option value="">Masih ada</option><option value="1" ${p.alm?'selected':''}>Sudah meninggal</option></select>
+${md('u','Ulang tahun',p.ultah)}${md('h','Haul',p.haul)}
+<label for="ew">Nomor WhatsApp (opsional)</label><input id="ew" inputmode="tel" value="${esc(p.wa)}">
+<div id="err" aria-live="polite"></div><button class="btn main" data-upd="${id}">Simpan</button>
+${sibs(p).length>1?`<button class="btn" data-up="${id}">Geser jadi lebih tua</button>`:''}
+${id!==me?`<button class="btn" data-del="${id}">Hapus orang ini</button>`:''}<button class="btn" data-close>Batal</button>`)}
+function upd(id){const p=P[id],n=$('en').value.trim();if(!n){$('err').textContent='Isi namanya dulu.';return}
+Object.assign(p,{n,g:$('eg').value,alm:!!$('ea').value,ultah:getmd('u'),haul:getmd('h'),wa:$('ew').value.trim(),t:Date.now()});store();close();render()}
+function del(id){delete P[id];D[id]=Date.now();M=M.filter(x=>!x.includes(id));if(focus===id)focus=me;store();close();render()}
+function older(id){const p=P[id],l=sibs(p),i=l.indexOf(p);if(i<1){close();return}const o=l[i-1];const a=p.ord,b=o.ord;p.ord=a===b?b-.5:b;o.ord=a;p.t=o.t=Date.now();store();close();render()}
+function welcome(){document.querySelector('nav').hidden=true;$('ttl').textContent='Trah';$('sub').textContent='Kenali akarmu';$('home').hidden=true;
+$('main').innerHTML=`<div class="res" style="text-align:left"><label for="nm">Nama panggilan lu</label><input id="nm" class="in"><label for="jk">Jenis kelamin</label><select id="jk" class="in"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><div id="err" aria-live="polite"></div><button class="btn main" data-start>Mulai</button></div><button class="btn" data-imp>Gue punya file dari sodara</button>`}
+function start(){const n=$('nm').value.trim();if(!n){$('err').textContent='Isi nama dulu.';return}me=focus=uid();add(me,n,$('jk').value);store();render()}
+function data(){$('main').innerHTML=`<div class="res"><p>Data cuma ada di HP ini. Kalau HP hilang atau data browser dihapus, silsilahnya ikut hilang.</p></div><button class="btn main" data-exp>Simpan cadangan / kirim ke sodara</button><button class="btn" data-imp>Gabungin file dari sodara</button><p class="demo">File berisi data pribadi keluarga. Kirim langsung ke orangnya, jangan ke grup besar.</p>`}
+async function exp(){const file=new File([JSON.stringify({app:'trah',v:1,me,P,M,D})],'trah-'+new Date().toLocaleDateString('sv')+'.json',{type:'application/json'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const okId=i=>typeof i==='string'&&/^[\w-]{1,40}$/.test(i);
+function merge(o){if(!o||o.app!=='trah'||!o.P||!Array.isArray(o.M))throw 0;
+const str=v=>typeof v==='string'?v.slice(0,80):'';
+for(const[i,t]of Object.entries(o.D||{}))if(okId(i)&&i!==me){D[i]=Math.max(D[i]||0,+t||0);if(P[i]&&P[i].t<=D[i])delete P[i]}
+let baru=0;for(const[i,x]of Object.entries(o.P)){if(!okId(i)||!x||!str(x.n))continue;const t=+x.t||0;if(D[i]>=t&&D[i])continue;if(P[i]&&P[i].t>=t)continue;if(!P[i])baru++;
+P[i]={id:i,n:str(x.n),g:x.g==='P'?'P':'L',f:okId(x.f)?x.f:0,m:okId(x.m)?x.m:0,ord:+x.ord||1,alm:!!x.alm,ultah:/^\d\d?-\d\d?$/.test(x.ultah)?x.ultah:'',haul:/^\d\d?-\d\d?$/.test(x.haul)?x.haul:'',wa:str(x.wa).replace(/[^\d+ -]/g,''),t}}
+for(const[a,b]of o.M)if(P[a]&&P[b]&&!M.some(x=>x.includes(a)&&x.includes(b)))M.push([a,b]);
+M=M.filter(x=>P[x[0]]&&P[x[1]]);return baru}
+function imp(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text()),n=merge(o);
+if(!P[me]){show(`<h2>Lu yang mana?</h2>${all().map(p=>`<button class="btn" data-iam="${p.id}">${esc(p.n)}</button>`).join('')}<button class="btn" data-new>Gue belum ada di daftar</button>`);return}
+store();render();show(`<h2>Beres</h2><p>${n} orang baru masuk.</p><button class="btn main" data-close>Oke</button>`)}
+catch(e){show('<h2>Filenya nggak kebaca</h2><p>Pilih file cadangan dari aplikasi Trah.</p><button class="btn main" data-close>Oke</button>')}};i.click()}
+const REL={bapak:'Bapak',emak:'Emak',anak:'Anak',kakak:'Kakak',adik:'Adik',pasangan:'Pasangan'};
+function form(rel){const t=P[focus],sp=spouses(focus);
+show(`<h2>Tambah ${rel==='pasangan'?(t.g==='L'?'istri':'suami'):REL[rel].toLowerCase()}</h2><p>${rel==='anak'?'Anak':REL[rel]} dari ${esc(t.n)}</p>
+<label for="nm">Nama panggilan</label><input id="nm" autocomplete="off">
+${['anak','kakak','adik'].includes(rel)?'<label for="jk">Jenis kelamin</label><select id="jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>':''}
+${rel==='anak'&&sp.length?`<label for="dari">Dari ${t.g==='L'?'istri':'suami'}</label><select id="dari">${sp.map(s=>`<option value="${s}">${esc(P[s].n)}</option>`).join('')}<option value="">Belum tau</option></select>`:''}
+<div id="err" aria-live="polite"></div><button class="btn main" data-save="${rel}">Simpan</button><button class="btn" data-close>Batal</button>`)}
+function save(rel){const n=$('nm').value.trim();if(!n){$('err').textContent='Isi namanya dulu.';return}
+const t=P[focus],id=uid();
+const g=rel==='bapak'?'L':rel==='emak'?'P':rel==='pasangan'?(t.g==='L'?'P':'L'):$('jk').value;
+if((rel==='kakak'||rel==='adik')&&!P[t.f]&&!P[t.m]){const b=uid();add(b,'Bapaknya '+t.n,'L');t.f=b;t.t=Date.now()}
+add(id,n,g);const x=P[id];
+if(rel==='bapak'||rel==='emak'){const k=rel==='bapak'?'f':'m',o=rel==='bapak'?t.m:t.f;
+sibs(t).forEach(s=>{if(s!==t&&!P[s[k]]&&s.f===t.f&&s.m===t.m){s[k]=id;s.t=Date.now()}});t[k]=id;t.t=Date.now();if(P[o])M.push([id,o])}
+if(rel==='pasangan')M.push([focus,id]);
+if(rel==='anak'){const o=$('dari')?$('dari').value:'';x[t.g==='L'?'f':'m']=focus;if(o)x[t.g==='L'?'m':'f']=o;x.ord=Math.max(0,...kids(focus).filter(c=>c.id!==id).map(c=>c.ord))+1}
+if(rel==='kakak'||rel==='adik'){const l=sibs(t),i=l.indexOf(t),nb=l[rel==='kakak'?i-1:i+1];x.f=t.f;x.m=t.m;x.ord=nb?(nb.ord+t.ord)/2:t.ord+(rel==='kakak'?-1:1)}
+store();close();render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button'),d=b&&b.dataset;
+if(e.target===$('veil'))return close();if(!b)return;
+if(b.id==='home'){focus=me;tab=1;render()}
+else if(/^t\d$/.test(b.id)){tab=+b.id[1];render();scrollTo(0,0)}
+else if(d.path){target=d.path;tab=3;close();render();scrollTo(0,0)}
+else if(d.id)profile(d.id);
+else if(d.view){focus=d.view;tab=1;close();render();scrollTo(0,0)}
+else if(d.more){focus=d.more;tab=1;render();const p=P[focus];
+show(`<h2>Tambah keluarga ${esc(p.n)}</h2>${['bapak','emak','kakak','adik','pasangan','anak'].filter(r=>!(r==='bapak'&&p.f)&&!(r==='emak'&&p.m)).map(r=>`<button class="btn" data-add="${r}">${REL[r]}</button>`).join('')}<button class="btn" data-close>Batal</button>`)}
+else if(d.add)form(d.add);
+else if(d.save)save(d.save);
+else if(d.edit)edit(d.edit);
+else if(d.upd)upd(d.upd);
+else if(d.up)older(d.up);
+else if(d.del){b.dataset.sure=d.del;delete b.dataset.del;b.textContent='Yakin hapus? Ketuk sekali lagi'}
+else if(d.sure)del(d.sure);
+else if('start'in d)start();
+else if('exp'in d)exp();
+else if('imp'in d)imp();
+else if(d.iam){me=focus=d.iam;store();close();render()}
+else if('new'in d){close();render()}
+else if('close'in d)close()});
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
 </body>
 </html>
